@@ -1,12 +1,31 @@
 // src/app/(tabs)/marketplace.tsx
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { ThemedText } from '../../components/ThemedText';
-import { ThemedView } from '../../components/ThemedView';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMarketplace } from '../../hooks/useMarketplace';
 
+const onlyLettersAndSpaces = (text: string) =>
+  text.replace(/[^A-Za-zÁÉÍÓÚÜáéíóúüÑñ\s]/g, '');
+
+const onlyPriceNumbers = (text: string) => {
+  const cleaned = text.replace(/[^0-9.]/g, '');
+  const parts = cleaned.split('.');
+  if (parts.length <= 2) return cleaned;
+  return `${parts[0]}.${parts.slice(1).join('')}`;
+};
+
+const onlyWhatsAppNumbers = (text: string) => text.replace(/[^0-9]/g, '');
+
 export default function MarketplaceScreen() {
+  const insets = useSafeAreaInsets();
   const { items, addItem, deleteItem } = useMarketplace();
 
   const [title, setTitle] = useState('');
@@ -16,8 +35,21 @@ export default function MarketplaceScreen() {
   const [contact, setContact] = useState('');
 
   const handlePublish = () => {
-    if (!title.trim() || !price.trim()) return;
-    addItem(title, category, price, author, contact);
+    const cleanTitle = onlyLettersAndSpaces(title).trim();
+    const cleanPrice = onlyPriceNumbers(price).trim();
+    const cleanAuthor = onlyLettersAndSpaces(author).trim();
+    const cleanContact = onlyWhatsAppNumbers(contact).trim();
+
+    if (!cleanTitle || !cleanPrice) return;
+
+    addItem(
+      cleanTitle,
+      category,
+      `$${cleanPrice}`,
+      cleanAuthor,
+      cleanContact
+    );
+
     setTitle('');
     setPrice('');
     setAuthor('');
@@ -25,79 +57,257 @@ export default function MarketplaceScreen() {
   };
 
   return (
-    <ThemedView className="p-4 pt-12">
-      <ScrollView showsVerticalScrollIndicator={false}>
-        <View className="mb-6">
-          <ThemedText variant="title">🛒 Mercado Estudiantil</ThemedText>
-          <Text className="text-slate-400 text-sm">Tutorías, productos y servicios entre compañeros</Text>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{
+        paddingTop: insets.top + 16,
+        paddingHorizontal: 16,
+        paddingBottom: insets.bottom + 28,
+      }}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.header}>
+        <Text style={styles.title}>🛒 Mercado Estudiantil</Text>
+        <Text style={styles.subtitle}>Tutorías, productos y servicios entre compañeros</Text>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Publicar Oferta o Tutoría</Text>
+
+        <View style={styles.categoryRow}>
+          {(['Tutoría', 'Producto', 'Servicio'] as const).map((cat) => {
+            const active = category === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                onPress={() => setCategory(cat)}
+                style={[
+                  styles.categoryBtn,
+                  active ? styles.categoryActive : styles.categoryInactive,
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.categoryText,
+                    active ? styles.categoryTextActive : styles.categoryTextInactive,
+                  ]}
+                >
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
-        {/* Formulario de Publicación */}
-        <View className="bg-[#0f172a] p-4 rounded-2xl border border-[#334155] mb-6 shadow-lg">
-          <Text className="text-white font-bold text-base mb-3">Publicar Oferta o Tutoría</Text>
-          
-          <TextInput
-            placeholder="Título (ej. Tutoría de Matemáticas)"
-            placeholderTextColor="#64748b"
-            value={title}
-            onChangeText={setTitle}
-            className="bg-[#0b0f19] border border-[#334155] text-white p-3 rounded-xl mb-3"
-          />
-          <TextInput
-            placeholder="Precio / Intercambio (ej. $5 o Gratis)"
-            placeholderTextColor="#64748b"
-            value={price}
-            onChangeText={setPrice}
-            className="bg-[#0b0f19] border border-[#334155] text-white p-3 rounded-xl mb-3"
-          />
-          <TextInput
-            placeholder="Tu Nombre"
-            placeholderTextColor="#64748b"
-            value={author}
-            onChangeText={setAuthor}
-            className="bg-[#0b0f19] border border-[#334155] text-white p-3 rounded-xl mb-3"
-          />
-          <TextInput
-            placeholder="Contacto (WhatsApp / Usuario)"
-            placeholderTextColor="#64748b"
-            value={contact}
-            onChangeText={setContact}
-            className="bg-[#0b0f19] border border-[#334155] text-white p-3 rounded-xl mb-4"
-          />
+        <TextInput
+          placeholder="Título (ej. Tutoria de Matematicas)"
+          placeholderTextColor="#64748b"
+          value={title}
+          onChangeText={(text) => setTitle(onlyLettersAndSpaces(text))}
+          style={styles.input}
+        />
 
-          <TouchableOpacity 
-            onPress={handlePublish}
-            style={{ backgroundColor: '#10b981', paddingVertical: 12, borderRadius: 12, alignItems: 'center' }}
-          >
-            <Text className="text-white font-bold text-base">Publicar en el Mercado</Text>
-          </TouchableOpacity>
-        </View>
+        <TextInput
+          placeholder="Precio (ej. 5)"
+          placeholderTextColor="#64748b"
+          value={price}
+          onChangeText={(text) => setPrice(onlyPriceNumbers(text))}
+          keyboardType="decimal-pad"
+          style={styles.input}
+        />
 
-        {/* Directorio */}
-        <ThemedText variant="subtitle" className="mb-3">Ofertas Disponibles</ThemedText>
+        <TextInput
+          placeholder="Tu Nombre"
+          placeholderTextColor="#64748b"
+          value={author}
+          onChangeText={(text) => setAuthor(onlyLettersAndSpaces(text))}
+          style={styles.input}
+        />
 
-        {items.length === 0 ? (
-          <Text className="text-slate-500 text-center py-6">No hay publicaciones activas.</Text>
-        ) : (
-          items.map((item) => (
-            <View key={item.id} className="p-4 rounded-2xl border border-[#334155] mb-3 bg-[#0f172a]">
-              <View className="flex-row justify-between items-center mb-1">
-                <Text className="text-emerald-400 font-bold text-xs uppercase">{item.category}</Text>
-                <Text className="text-amber-400 font-bold text-sm">{item.price}</Text>
-              </View>
+        <TextInput
+          placeholder="Número de WhatsApp"
+          placeholderTextColor="#64748b"
+          value={contact}
+          onChangeText={(text) => setContact(onlyWhatsAppNumbers(text))}
+          keyboardType="number-pad"
+          style={styles.input}
+        />
 
-              <Text className="text-base font-bold text-white mb-2">{item.title}</Text>
-              
-              <View className="flex-row justify-between items-center pt-2 border-t border-slate-800">
-                <Text className="text-xs text-slate-400">👤 {item.author} | 📱 {item.contact}</Text>
-                <TouchableOpacity onPress={() => deleteItem(item.id)} style={{ padding: 4 }}>
-                  <Ionicons name="trash-outline" size={20} color="#f87171" />
-                </TouchableOpacity>
-              </View>
+        <TouchableOpacity onPress={handlePublish} style={styles.submitBtn}>
+          <Text style={styles.submitBtnText}>Publicar en el Mercado</Text>
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.sectionTitle}>Ofertas Disponibles</Text>
+
+      {items.length === 0 ? (
+        <Text style={styles.emptyText}>No hay publicaciones activas.</Text>
+      ) : (
+        items.map((item) => (
+          <View key={item.id} style={styles.itemCard}>
+            <View style={styles.itemTopRow}>
+              <Text style={styles.itemCategory}>{item.category}</Text>
+              <Text style={styles.itemPrice}>{item.price}</Text>
             </View>
-          ))
-        )}
-      </ScrollView>
-    </ThemedView>
+
+            <Text style={styles.itemTitle}>{item.title}</Text>
+
+            <View style={styles.itemFooter}>
+              <Text style={styles.itemMeta} numberOfLines={1}>
+                👤 {item.author || 'Anónimo'} | 📱 {item.contact || 'Sin número'}
+              </Text>
+              <TouchableOpacity onPress={() => deleteItem(item.id)} style={styles.deleteBtn}>
+                <Ionicons name="trash-outline" size={20} color="#ef4444" />
+              </TouchableOpacity>
+            </View>
+          </View>
+        ))
+      )}
+    </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: '#071326',
+  },
+  header: {
+    marginBottom: 20,
+    gap: 4,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#f8fafc',
+  },
+  subtitle: {
+    fontSize: 14,
+    color: '#cbd5e1',
+  },
+  card: {
+    backgroundColor: '#0c1d38',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e3a5f',
+    marginBottom: 24,
+    gap: 12,
+  },
+  cardTitle: {
+    color: '#f8fafc',
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  categoryRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  categoryBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 10,
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  categoryActive: {
+    backgroundColor: 'rgba(220, 38, 38, 0.22)',
+    borderColor: '#ef4444',
+  },
+  categoryInactive: {
+    backgroundColor: '#071326',
+    borderColor: '#1e3a5f',
+  },
+  categoryText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  categoryTextActive: {
+    color: '#fca5a5',
+  },
+  categoryTextInactive: {
+    color: '#94a3b8',
+  },
+  input: {
+    backgroundColor: '#071326',
+    borderWidth: 1,
+    borderColor: '#1e3a5f',
+    color: '#f8fafc',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    fontSize: 14,
+  },
+  submitBtn: {
+    backgroundColor: '#1d4ed8',
+    paddingVertical: 13,
+    borderRadius: 12,
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  submitBtnText: {
+    color: '#ffffff',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#f8fafc',
+    marginBottom: 12,
+  },
+  emptyText: {
+    color: '#94a3b8',
+    textAlign: 'center',
+    paddingVertical: 24,
+    fontSize: 14,
+  },
+  itemCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#1e3a5f',
+    marginBottom: 12,
+    backgroundColor: '#0c1d38',
+    gap: 6,
+  },
+  itemTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  itemCategory: {
+    color: '#f87171',
+    fontWeight: '800',
+    fontSize: 12,
+    textTransform: 'uppercase',
+  },
+  itemPrice: {
+    color: '#60a5fa',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  itemTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#f8fafc',
+  },
+  itemFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 8,
+    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: '#1e3a5f',
+    gap: 8,
+  },
+  itemMeta: {
+    flex: 1,
+    fontSize: 12,
+    color: '#cbd5e1',
+  },
+  deleteBtn: {
+    padding: 4,
+  },
+});

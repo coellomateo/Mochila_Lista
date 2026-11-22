@@ -8,17 +8,17 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: '#0b0f19',
-          borderTopColor: '#1e293b',
+          backgroundColor: '#071326',
+          borderTopColor: '#1e3a5f',
           height: 65,
           paddingBottom: 8,
           paddingTop: 8,
         },
-        tabBarActiveTintColor: '#38bdf8', // Cian vibrante
-        tabBarInactiveTintColor: '#64748b', // Gris pizarra
+        tabBarActiveTintColor: '#ef4444', // Rojo salesiano
+        tabBarInactiveTintColor: '#94a3b8',
         tabBarLabelStyle: {
           fontSize: 12,
-          fontWeight: '600',
+          fontWeight: '700',
         },
       }}
     >
@@ -27,7 +27,7 @@ export default function TabsLayout() {
         options={{
           title: 'Radar',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="radar" size={size} color={color} />
+            <Ionicons name="radio-outline" size={size} color={color} />
           ),
         }}
       />
@@ -36,7 +36,7 @@ export default function TabsLayout() {
         options={{
           title: 'Mercado',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="storefront" size={size} color={color} />
+            <Ionicons name="storefront-outline" size={size} color={color} />
           ),
         }}
       />
@@ -45,7 +45,7 @@ export default function TabsLayout() {
         options={{
           title: 'Campus',
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="school" size={size} color={color} />
+            <Ionicons name="school-outline" size={size} color={color} />
           ),
         }}
       />
